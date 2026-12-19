@@ -9,7 +9,7 @@ const awakenedEntities = new Set();
 
 const AI_INTERVAL = 20;
 const PURSUIT_RADIUS = 8;
-const REQUIRED_CLOSE_CHECKS = 6;
+const REQUIRED_CLOSE_CHECKS = 3;
 
 function distanceSquared(a, b) {
   const dx = a.x - b.x;

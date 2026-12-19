@@ -22,7 +22,6 @@
       },
       "scripts": {
         "animate": [
-          "idle_mystery",
           "controller_mystery"
         ]
       },
