@@ -4,37 +4,21 @@
     "name": "The Last Player BP",
     "description": "Behavior pack for The Last Player — Nightmare Edition (Bedrock 1.26.30+)",
     "uuid": "3f7f6d8b-7f21-4c1d-9a7c-8e4a6b1f2011",
-    "version": [
-      0,
-      1,
-      1
-    ],
-    "min_engine_version": [
-      1,
-      26,
-      30
-    ]
+    "version": [0, 1, 2],
+    "min_engine_version": [1, 26, 30]
   },
   "modules": [
     {
       "type": "data",
       "uuid": "3f7f6d8b-7f21-4c1d-9a7c-8e4a6b1f2012",
-      "version": [
-        0,
-        1,
-        0
-      ]
+      "version": [0, 1, 2]
     },
     {
       "type": "script",
       "language": "javascript",
       "entry": "scripts/main.js",
       "uuid": "3f7f6d8b-7f21-4c1d-9a7c-8e4a6b1f2013",
-      "version": [
-        0,
-        1,
-        0
-      ]
+      "version": [0, 1, 2]
     }
   ],
   "dependencies": [
@@ -44,11 +28,7 @@
     },
     {
       "uuid": "8b2a1c4d-6e9f-4a31-b5d7-2c8e0f6a3011",
-      "version": [
-        0,
-        1,
-        0
-      ]
+      "version": [0, 2, 0]
     }
   ]
 }
