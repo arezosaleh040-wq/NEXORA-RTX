@@ -1,0 +1,24 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "thelastplayer:mystery_villager",
+      "materials": {
+        "default": "villager"
+      },
+      "textures": {
+        "default": "textures/entity/villager/villager2"
+      },
+      "geometry": {
+        "default": "geometry.villager.v2"
+      },
+      "render_controllers": [
+        "controller.render.villager"
+      ],
+      "spawn_egg": {
+        "base_color": "#292929",
+        "overlay_color": "#b7b7b7"
+      }
+    }
+  }
+}
