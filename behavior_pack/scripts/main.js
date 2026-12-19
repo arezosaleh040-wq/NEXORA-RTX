@@ -5,6 +5,8 @@ const nearbyTicks = new Map();
 const nextSpawnTickByPlayer = new Map();
 const sleepEvents = new Map();
 const entityMood = new Map();
+const firstSeenTick = new Map();
+const awakenedEntities = new Set();
 
 const AUTO_SPAWN_INTERVAL = 20 * 30;
 const SPAWN_COOLDOWN = 20 * 180;
@@ -202,12 +204,40 @@ system.runInterval(() => {
         if (!nearby) {
           entityMood.delete(key);
           nearbyTicks.delete(key);
+          firstSeenTick.delete(key);
+          awakenedEntities.delete(key);
           continue;
         }
 
         const player = nearby.player;
         const d2 = nearby.distanceSquared;
         const beingWatched = isPlayerLookingAt(player, entity);
+        const now = system.currentTick;
+        if (!firstSeenTick.has(key)) firstSeenTick.set(key, now);
+
+        // A newly spawned figure acts like an ordinary villager for six seconds.
+        // It only enters its horror behavior after the player notices it or gets close.
+        if (now - firstSeenTick.get(key) < 120) continue;
+        if (!awakenedEntities.has(key)) {
+          if (!beingWatched && d2 > 10 * 10) continue;
+          awakenedEntities.add(key);
+          const dx = entity.location.x - player.location.x;
+          const dz = entity.location.z - player.location.z;
+          const length = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
+          try {
+            entity.applyImpulse({
+              x: (dx / length) * 0.34,
+              y: 0.08,
+              z: (dz / length) * 0.34
+            });
+            dimension.playSound("mob.villager.no", entity.location, {
+              volume: 0.85,
+              pitch: 0.55
+            });
+          } catch { /* optional scare cue */ }
+          entityMood.set(key, { mode: "watch", until: now + 35 });
+          continue;
+        }
 
         // If the player catches sight of it, try to move behind a real obstacle.
         // If no cover exists, it makes a quick retreat instead of vanishing.
