@@ -7,15 +7,35 @@
       "bones": {
         "head": {
           "rotation": [
-            "math.sin(query.anim_time * 1.4) * 1.2",
-            "math.sin(query.anim_time * 0.45) * 1.8",
+            "math.sin(query.anim_time * 1.15) * 1.0",
+            "math.sin(query.anim_time * 0.38) * 1.6",
             0
           ]
         },
         "body": {
           "rotation": [
             0,
-            "math.sin(query.anim_time * 0.7) * 0.35",
+            "math.sin(query.anim_time * 0.55) * 0.25",
+            0
+          ]
+        }
+      }
+    },
+    "animation.mystery_villager.walk": {
+      "loop": true,
+      "animation_length": 1,
+      "bones": {
+        "body": {
+          "position": [
+            0,
+            "math.sin(query.anim_time * 12) * 0.12",
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            "math.sin(query.anim_time * 6) * 1.2",
+            0,
             0
           ]
         }
@@ -90,6 +110,60 @@
           }
         }
       }
+    },
+    "animation.mystery_villager.stare": {
+      "loop": false,
+      "animation_length": 2.4,
+      "bones": {
+        "head": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.45": [
+              -3,
+              0,
+              0
+            ],
+            "1.8": [
+              -3,
+              0,
+              0
+            ],
+            "2.4": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "body": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.5": [
+              0,
+              1.5,
+              0
+            ],
+            "1.8": [
+              0,
+              1.5,
+              0
+            ],
+            "2.4": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
     }
   },
   "animation_controllers": {
@@ -99,12 +173,29 @@
         "idle": {
           "transitions": [
             {
+              "walking": "query.modified_move_speed > 0.02"
+            },
+            {
               "twitch": "math.random(0, 1000) < 2"
             },
             {
               "glance": "math.random(0, 1000) < 2"
+            },
+            {
+              "stare": "math.random(0, 1400) < 1"
             }
           ]
+        },
+        "walking": {
+          "animations": [
+            "walk_mystery"
+          ],
+          "transitions": [
+            {
+              "idle": "query.modified_move_speed <= 0.02"
+            }
+          ],
+          "blend_transition": 0.2
         },
         "twitch": {
           "animations": [
@@ -127,6 +218,17 @@
             }
           ],
           "blend_transition": 0.15
+        },
+        "stare": {
+          "animations": [
+            "stare_mystery"
+          ],
+          "transitions": [
+            {
+              "idle": "query.all_animations_finished"
+            }
+          ],
+          "blend_transition": 0.25
         }
       }
     }
