@@ -99,10 +99,10 @@
         "idle": {
           "transitions": [
             {
-              "twitch": "query.life_time > 4.0 && math.random(0, 1000) < 2"
+              "twitch": "math.random(0, 1000) < 2"
             },
             {
-              "glance": "query.life_time > 6.0 && math.random(0, 1000) < 2"
+              "glance": "math.random(0, 1000) < 2"
             }
           ]
         },
