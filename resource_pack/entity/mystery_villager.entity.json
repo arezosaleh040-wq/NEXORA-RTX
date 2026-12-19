@@ -14,8 +14,10 @@
       },
       "animations": {
         "idle_mystery": "animation.mystery_villager.idle",
+        "walk_mystery": "animation.mystery_villager.walk",
         "twitch_mystery": "animation.mystery_villager.twitch",
         "glance_mystery": "animation.mystery_villager.glance",
+        "stare_mystery": "animation.mystery_villager.stare",
         "controller_mystery": "controller.animation.mystery_villager"
       },
       "scripts": {
