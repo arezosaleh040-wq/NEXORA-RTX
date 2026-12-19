@@ -30,7 +30,7 @@
         "controller.render.villager"
       ],
       "spawn_egg": {
-        "base_color": "#8b7652",
+        "base_color": "#28231f",
         "overlay_color": "#b7a17b"
       }
     }
