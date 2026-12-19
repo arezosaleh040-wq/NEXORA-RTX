@@ -281,7 +281,6 @@ system.runInterval(() => {
 
         nearbyTicks.delete(key);
         const mood = entityMood.get(key);
-        const now = system.currentTick;
 
         if (mood && now < mood.until) {
           if (mood.mode === "stare" || mood.mode === "watch" || mood.mode === "hidden") {
