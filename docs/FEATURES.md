@@ -8,7 +8,7 @@ Target: Minecraft Bedrock Mobile, 1.26.x release family.
 - [x] Natural spawn rule can run across the Overworld.
 - [x] Separate village-near-player spawn condition has a higher weight, so encounters are biased toward villages without restricting all spawns to villages.
 - [x] Basic flee response when a player approaches (component AI).
-- [ ] Scripted vanish-after-being-followed event; the current flee goal only makes it run away and does not guarantee a disappearance.
+- [x] Scripted disappearance after a player stays within pursuit range for about three seconds.
 - [ ] Random watching, hiding behind cover, stopping and looking back, and leading the player to clues.
 - [ ] A unique Mystery Villager house, visually and structurally distinct from normal village houses.
 - [ ] Scripted placement/discovery logic for the unique house.
@@ -22,7 +22,7 @@ Target: Minecraft Bedrock Mobile, 1.26.x release family.
 
 ## Not implemented yet
 - [ ] Full randomized stalker state machine reacting to player actions.
-- [ ] Vanish/disappear event after pursuit and obstacle-based hiding.
+- [x] Abrupt disappearance after sustained pursuit (scripted).\n- [ ] Obstacle-based hiding and reappearance at a new location.
 - [ ] Door interaction, entering player homes, window encounters, and sleep appearances.
 - [ ] Chest interaction and item theft.
 - [ ] Bell, light, sound, and environmental clues.
@@ -34,7 +34,7 @@ Target: Minecraft Bedrock Mobile, 1.26.x release family.
 - [ ] Package as an installable `.mcaddon`.
 
 ## Compatibility
-Bedrock 1.26.x is a release family, not one single API target. The packs declare minimum engine version 1.26.0. Source files still require in-game validation on the supported 1.26.x patch builds.
+The script dependency uses stable `@minecraft/server` 2.8.0, which is available from Bedrock 1.26.30. The behavior pack therefore declares minimum engine version 1.26.30. Source files still require in-game validation on supported 1.26.x patch builds.
 
 The spawn rule uses the documented player-in-village filter as an additional weighted condition. The general Overworld condition remains active, so the entity is not village-exclusive. Relative spawn weights do not guarantee an exact number or schedule of encounters.
 
