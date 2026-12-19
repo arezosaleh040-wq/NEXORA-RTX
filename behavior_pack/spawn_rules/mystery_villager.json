@@ -14,7 +14,7 @@
           "adjust_for_weather": true
         },
         "minecraft:weight": {
-          "default": 2
+          "default": 20
         },
         "minecraft:herd": {
           "min_size": 1,
@@ -40,7 +40,7 @@
           "adjust_for_weather": true
         },
         "minecraft:weight": {
-          "default": 12
+          "default": 80
         },
         "minecraft:herd": {
           "min_size": 1,
