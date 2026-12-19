@@ -2,16 +2,11 @@ import { world, system } from "@minecraft/server";
 
 const ENTITY_ID = "thelastplayer:mystery_villager";
 const nearbyTicks = new Map();
-const nextSpawnTickByPlayer = new Map();
 const sleepEvents = new Map();
 const entityMood = new Map();
 const firstSeenTick = new Map();
 const awakenedEntities = new Set();
 
-const AUTO_SPAWN_INTERVAL = 20 * 30;
-const SPAWN_COOLDOWN = 20 * 180;
-const RETRY_DELAY = 20 * 30;
-const EXISTING_ENTITY_RADIUS = 64;
 const AI_INTERVAL = 20;
 const PURSUIT_RADIUS = 8;
 const REQUIRED_CLOSE_CHECKS = 6;
@@ -141,47 +136,8 @@ function hideFromPlayer(entity, player) {
   }
 }
 
-// Automatic Overworld appearances. The spawn position is selected only from
-// chunks that are already loaded, so this does not force distant chunk loads.
-let spawnClock = 0;
-system.runInterval(() => {
-  spawnClock += AUTO_SPAWN_INTERVAL;
-  let overworld;
-  try {
-    overworld = world.getDimension("overworld");
-  } catch {
-    return;
-  }
-
-  for (const player of overworld.getPlayers()) {
-    try {
-      const playerId = player.id;
-      const nextAllowed = nextSpawnTickByPlayer.get(playerId) ?? 0;
-      if (spawnClock < nextAllowed) continue;
-
-      const nearby = overworld.getEntities({
-        type: ENTITY_ID,
-        location: player.location,
-        maxDistance: EXISTING_ENTITY_RADIUS
-      });
-      if (nearby.length > 0) {
-        nextSpawnTickByPlayer.set(playerId, spawnClock + RETRY_DELAY);
-        continue;
-      }
-
-      const location = findSpawnLocation(overworld, player.location);
-      if (!location) {
-        nextSpawnTickByPlayer.set(playerId, spawnClock + RETRY_DELAY);
-        continue;
-      }
-
-      overworld.spawnEntity(ENTITY_ID, location);
-      nextSpawnTickByPlayer.set(playerId, spawnClock + SPAWN_COOLDOWN);
-    } catch {
-      nextSpawnTickByPlayer.set(player.id, spawnClock + RETRY_DELAY);
-    }
-  }
-}, AUTO_SPAWN_INTERVAL);
+// Natural Survival spawning is handled by spawn_rules/mystery_villager.json.
+// Creative players can use the generated spawn egg from the entity's spawnable flag.
 
 // Small, randomized behavior loop: watching, staring, fleeing and vanishing
 // to a new nearby position when the player gets too close for too long.
