@@ -271,8 +271,18 @@ system.runInterval(() => {
           entityMood.set(key, { mode: "watch", until: now + Math.floor(randomBetween(70, 150)) });
           safeLook(entity, player.location);
         } else if (roll < 0.52 && d2 < 24 * 24) {
-          // A short, distant villager sound clue; no entity needs to be visible.
-          try { player.playSound("mob.villager.idle", { volume: 0.45, pitch: 0.65 }); } catch { /* optional sound */ }
+          // Play the clue at a separate nearby point, not at the player's camera.
+          const soundLocation = {
+            x: player.location.x + randomBetween(-9, 9),
+            y: player.location.y,
+            z: player.location.z + randomBetween(-9, 9)
+          };
+          try {
+            dimension.playSound("mob.villager.idle", soundLocation, {
+              volume: 0.5,
+              pitch: 0.62
+            });
+          } catch { /* optional sound */ }
           entityMood.set(key, { mode: "wander", until: now + 100 });
         } else {
           // When the player is not looking, it sometimes edges closer, then stops.
