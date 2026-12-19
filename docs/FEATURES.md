@@ -1,32 +1,40 @@
 # Feature plan — The Last Player: Nightmare Edition
 
-Target platform: Minecraft Bedrock Mobile, 1.26.x family.
+Target: Minecraft Bedrock Mobile, 1.26.x release family.
 
-## Implemented in this first source commit
+## Mystery Villager appearance and animation
+- [x] Keep the standard vanilla Villager model and texture. No black eyes, pale skin, torn clothes, or monster redesign.
+- [x] Add subtle idle head/body movement.
+- [x] Add occasional brief head twitches and slow sideways glances through a randomized animation controller.
+- [x] Preserve summon ID: `/summon thelastplayer:mystery_villager`.
+- [ ] Verify animation bone names and controller behavior in Bedrock 1.26.x builds.
+- [ ] Add contextual animations (stare, turn away, flee) after the behavior script is implemented.
+
+## Existing foundation
 - [x] Behavior Pack and Resource Pack manifests.
-- [x] Custom summonable entity identifier: `thelastplayer:mystery_villager`.
+- [x] Custom summonable entity identifier.
 - [x] Basic wandering and occasional player-looking behavior.
 - [x] Low-weight surface spawn rule with a dark-brightness condition.
-- [ ] In-game validation across 1.26.x patch builds.
 
 ## Not implemented yet
-- [ ] Randomized stalker state machine reacting to player distance, following, ignoring, and returning home.
+- [ ] Randomized stalker AI reacting to player actions.
 - [ ] Hide/peek/run-away/disappear-behind-obstacles behaviors.
-- [ ] Door interaction, entering player homes, window encounters, and sleep-time appearances.
+- [ ] Door interaction, entering player homes, window encounters, and sleep appearances.
 - [ ] Chest interaction and item theft.
-- [ ] Village bell, light, sound, and other environmental clues.
+- [ ] Bell, light, sound, and environmental clues.
 - [ ] Mystery Villager house, haunted house, and cemetery structures.
-- [ ] Structure placement in villages / world generation.
-- [ ] Shadow entity and rare encounter logic.
-- [ ] Haunted-house escalation, atmosphere effects, and non-repeating secret events.
+- [ ] Village structure generation.
+- [ ] Shadow entity and rare encounters.
+- [ ] Haunted-house escalation and randomized secret events.
 - [ ] Mobile performance, multiplayer, and save/reload testing.
+- [ ] Package as an installable `.mcaddon`.
 
-## Compatibility and design constraints
-Bedrock 1.26.x is a release family, not one single API target. The Script API dependency must be chosen based on the oldest patch build supported. The first commit intentionally uses data-driven entity components and does not declare a Script API dependency yet.
+## Compatibility
+Bedrock 1.26.x is a release family, not one single API target. The packs declare minimum engine version 1.26.0. This source has not yet been runtime-tested against every 1.26.x patch. Feature/API dependencies must be selected against the oldest patch build supported.
 
-Automatic structure placement requires structure assets and valid feature/feature-rule definitions; it cannot be achieved by the entity spawn rule alone. A supplied `.mcstructure` file can be integrated after its format and placement requirements are checked.
+Automatic structure placement requires structure assets and valid feature/feature-rule definitions; it cannot be achieved by the entity spawn rule alone. A supplied `.mcstructure` can be integrated after its format and placement requirements are checked.
 
 ## Test command
 `/summon thelastplayer:mystery_villager`
 
-Test in a disposable Creative world with both packs enabled. This prototype is source code only and has not yet been packaged or runtime-tested.
+This repository contains source files and is not yet a tested, install-ready add-on.
