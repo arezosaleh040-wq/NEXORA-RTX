@@ -3,7 +3,7 @@
   "minecraft:spawn_rules": {
     "description": {
       "identifier": "thelastplayer:mystery_villager",
-      "population_control": "ambient"
+      "population_control": "monster"
     },
     "conditions": [
       {
@@ -14,7 +14,7 @@
           "adjust_for_weather": true
         },
         "minecraft:weight": {
-          "default": 20
+          "default": 80
         },
         "minecraft:herd": {
           "min_size": 1,
@@ -40,7 +40,7 @@
           "adjust_for_weather": true
         },
         "minecraft:weight": {
-          "default": 80
+          "default": 120
         },
         "minecraft:herd": {
           "min_size": 1,
