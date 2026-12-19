@@ -181,7 +181,7 @@ system.runInterval(() => {
         const now = system.currentTick;
 
         if (mood && now < mood.until) {
-          if (mood.mode === "stare") {
+          if (mood.mode === "stare" || mood.mode === "watch") {
             entity.clearVelocity();
             safeLook(entity, player.location);
           }
