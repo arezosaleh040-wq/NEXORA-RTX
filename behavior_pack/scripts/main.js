@@ -78,6 +78,67 @@ function safeRemove(entity) {
   try { entity.remove(); } catch { /* entity may already be gone */ }
 }
 
+function isPlayerLookingAt(player, entity) {
+  try {
+    return player.getEntitiesFromViewDirection({ maxDistance: 40 })
+      .some((hit) => hit.entity.id === entity.id);
+  } catch {
+    return false;
+  }
+}
+
+// Find a safe position where a solid block lies between the player and villager.
+// This makes the villager duck behind an actual tree, wall or house corner.
+function findHidingSpot(dimension, playerLocation, currentLocation) {
+  for (let attempt = 0; attempt < 22; attempt++) {
+    const angle = (Math.PI * 2 * attempt) / 22 + randomBetween(-0.18, 0.18);
+    const distance = randomBetween(7, 13);
+    const x = Math.floor(playerLocation.x + Math.cos(angle) * distance);
+    const z = Math.floor(playerLocation.z + Math.sin(angle) * distance);
+    const candidate = findSurface(dimension, x, z);
+    if (!candidate) continue;
+    if (distanceSquared(candidate, currentLocation) < 9) continue;
+
+    const dx = candidate.x - playerLocation.x;
+    const dy = (candidate.y + 0.8) - (playerLocation.y + 1.5);
+    const dz = candidate.z - playerLocation.z;
+    const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    const steps = Math.max(3, Math.floor(length * 2));
+    let blocked = false;
+
+    for (let step = 2; step < steps - 1; step++) {
+      const t = step / steps;
+      const bx = Math.floor(playerLocation.x + dx * t);
+      const by = Math.floor(playerLocation.y + 1.5 + dy * t);
+      const bz = Math.floor(playerLocation.z + dz * t);
+      try {
+        const block = dimension.getBlock({ x: bx, y: by, z: bz });
+        if (block && !block.isAir && !block.typeId.includes("leaves") &&
+            !block.typeId.includes("glass") && !block.typeId.includes("water")) {
+          blocked = true;
+          break;
+        }
+      } catch {
+        // Ignore unloaded ray samples.
+      }
+    }
+
+    if (blocked) return candidate;
+  }
+  return undefined;
+}
+
+function hideFromPlayer(entity, player) {
+  const spot = findHidingSpot(entity.dimension, player.location, entity.location);
+  if (!spot) return false;
+  try {
+    entity.clearVelocity();
+    return entity.tryTeleport(spot, { facingLocation: player.location });
+  } catch {
+    return false;
+  }
+}
+
 // Automatic Overworld appearances. The spawn position is selected only from
 // chunks that are already loaded, so this does not force distant chunk loads.
 let spawnClock = 0;
@@ -146,6 +207,18 @@ system.runInterval(() => {
 
         const player = nearby.player;
         const d2 = nearby.distanceSquared;
+        const beingWatched = isPlayerLookingAt(player, entity);
+
+        // If the player catches sight of it, try to move behind a real obstacle.
+        // If no cover exists, it makes a quick retreat instead of vanishing.
+        if (beingWatched && d2 > 5 * 5 && Math.random() < 0.72) {
+          const hid = hideFromPlayer(entity, player);
+          if (hid) {
+            nearbyTicks.delete(key);
+            entityMood.set(key, { mode: "hidden", until: system.currentTick + Math.floor(randomBetween(50, 100)) });
+            continue;
+          }
+        }
 
         if (d2 <= PURSUIT_RADIUS * PURSUIT_RADIUS) {
           const closeCount = (nearbyTicks.get(key) ?? 0) + 1;
@@ -181,7 +254,7 @@ system.runInterval(() => {
         const now = system.currentTick;
 
         if (mood && now < mood.until) {
-          if (mood.mode === "stare" || mood.mode === "watch") {
+          if (mood.mode === "stare" || mood.mode === "watch" || mood.mode === "hidden") {
             entity.clearVelocity();
             safeLook(entity, player.location);
           }
@@ -202,6 +275,13 @@ system.runInterval(() => {
           try { player.playSound("mob.villager.idle", { volume: 0.45, pitch: 0.65 }); } catch { /* optional sound */ }
           entityMood.set(key, { mode: "wander", until: now + 100 });
         } else {
+          // When the player is not looking, it sometimes edges closer, then stops.
+          if (!beingWatched && d2 > 12 * 12 && d2 < 34 * 34 && Math.random() < 0.48) {
+            const dx = player.location.x - entity.location.x;
+            const dz = player.location.z - entity.location.z;
+            const length = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
+            entity.applyImpulse({ x: (dx / length) * 0.055, y: 0, z: (dz / length) * 0.055 });
+          }
           entityMood.set(key, { mode: "wander", until: now + Math.floor(randomBetween(100, 180)) });
         }
       } catch {
