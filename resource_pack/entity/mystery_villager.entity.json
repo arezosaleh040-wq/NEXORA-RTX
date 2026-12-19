@@ -12,12 +12,24 @@
       "geometry": {
         "default": "geometry.villager.v2"
       },
+      "animations": {
+        "idle_mystery": "animation.mystery_villager.idle",
+        "twitch_mystery": "animation.mystery_villager.twitch",
+        "glance_mystery": "animation.mystery_villager.glance",
+        "controller_mystery": "controller.animation.mystery_villager"
+      },
+      "scripts": {
+        "animate": [
+          "idle_mystery",
+          "controller_mystery"
+        ]
+      },
       "render_controllers": [
         "controller.render.villager"
       ],
       "spawn_egg": {
-        "base_color": "#292929",
-        "overlay_color": "#b7b7b7"
+        "base_color": "#8b7652",
+        "overlay_color": "#b7a17b"
       }
     }
   }
