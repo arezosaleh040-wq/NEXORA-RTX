@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "The Last Player RP",
+    "description": "Resources for The Last Player — Nightmare Edition (Bedrock 1.26.x target)",
+    "uuid": "8b2a1c4d-6e9f-4a31-b5d7-2c8e0f6a3011",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "8b2a1c4d-6e9f-4a31-b5d7-2c8e0f6a3012",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}
