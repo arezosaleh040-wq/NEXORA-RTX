@@ -8,13 +8,17 @@
     "conditions": [
       {
         "minecraft:spawns_on_surface": {},
+        "minecraft:player_in_village_filter": {
+          "distance": 32,
+          "village_border_tolerance": 10
+        },
         "minecraft:brightness_filter": {
           "min": 0,
           "max": 7,
           "adjust_for_weather": true
         },
         "minecraft:weight": {
-          "default": 1
+          "default": 6
         },
         "minecraft:herd": {
           "min_size": 1,
