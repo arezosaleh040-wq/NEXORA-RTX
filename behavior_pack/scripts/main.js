@@ -3,15 +3,16 @@ import { world, system } from "@minecraft/server";
 const ENTITY_ID = "thelastplayer:mystery_villager";
 const nearbyTicks = new Map();
 const nextSpawnTickByPlayer = new Map();
+const sleepEvents = new Map();
+const entityMood = new Map();
 
-const CHECK_INTERVAL = 10;
-const REQUIRED_CHECKS = 6;
-const PURSUIT_RADIUS = 10;
-
-const AUTO_SPAWN_INTERVAL = 20 * 30; // Check every 30 seconds.
-const SPAWN_COOLDOWN = 20 * 180; // One successful appearance per player every 3 minutes.
+const AUTO_SPAWN_INTERVAL = 20 * 30;
+const SPAWN_COOLDOWN = 20 * 180;
 const RETRY_DELAY = 20 * 30;
 const EXISTING_ENTITY_RADIUS = 64;
+const AI_INTERVAL = 20;
+const PURSUIT_RADIUS = 8;
+const REQUIRED_CLOSE_CHECKS = 6;
 
 function distanceSquared(a, b) {
   const dx = a.x - b.x;
@@ -20,63 +21,76 @@ function distanceSquared(a, b) {
   return dx * dx + dy * dy + dz * dz;
 }
 
-// Find a clear surface position 20–32 blocks from the player.
-// Only already-loaded chunks are considered.
-function findSpawnLocation(dimension, playerLocation) {
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const angle = Math.random() * Math.PI * 2;
-    const distance = 20 + Math.random() * 12;
-    const x = Math.floor(playerLocation.x + Math.cos(angle) * distance);
-    const z = Math.floor(playerLocation.z + Math.sin(angle) * distance);
-    const probe = { x: x + 0.5, y: playerLocation.y, z: z + 0.5 };
+function randomBetween(min, max) {
+  return min + Math.random() * (max - min);
+}
 
-    try {
-      if (!dimension.isChunkLoaded(probe)) continue;
+function findSurface(dimension, x, z) {
+  try {
+    const probe = { x: x + 0.5, y: 80, z: z + 0.5 };
+    if (!dimension.isChunkLoaded(probe)) return undefined;
+    const surface = dimension.getTopmostBlock({ x, z });
+    if (!surface) return undefined;
+    const y = surface.location.y;
+    const above = dimension.getBlock({ x, y: y + 1, z });
+    const above2 = dimension.getBlock({ x, y: y + 2, z });
+    if (!above?.isAir || !above2?.isAir) return undefined;
 
-      const surface = dimension.getTopmostBlock({ x, z });
-      if (!surface) continue;
-
-      const y = surface.location.y;
-      const above = dimension.getBlock({ x, y: y + 1, z });
-      const above2 = dimension.getBlock({ x, y: y + 2, z });
-      if (!above?.isAir || !above2?.isAir) continue;
-
-      const typeId = surface.typeId;
-      if (
-        typeId.includes("water") ||
-        typeId.includes("lava") ||
-        typeId.includes("leaves") ||
-        typeId.includes("cactus") ||
-        typeId.includes("fire") ||
-        typeId.includes("magma") ||
-        typeId.includes("campfire")
-      ) continue;
-
-      return { x: x + 0.5, y: y + 1, z: z + 0.5 };
-    } catch {
-      // Skip unloaded or unsuitable candidate locations.
-    }
+    const typeId = surface.typeId;
+    const unsafe = ["water", "lava", "leaves", "cactus", "fire", "magma", "campfire"];
+    if (unsafe.some((part) => typeId.includes(part))) return undefined;
+    return { x: x + 0.5, y: y + 1, z: z + 0.5 };
+  } catch {
+    return undefined;
   }
+}
 
+function findSpawnLocation(dimension, origin, minDistance = 20, maxDistance = 32) {
+  for (let attempt = 0; attempt < 14; attempt++) {
+    const angle = Math.random() * Math.PI * 2;
+    const distance = randomBetween(minDistance, maxDistance);
+    const x = Math.floor(origin.x + Math.cos(angle) * distance);
+    const z = Math.floor(origin.z + Math.sin(angle) * distance);
+    const location = findSurface(dimension, x, z);
+    if (location) return location;
+  }
   return undefined;
 }
 
-// Automatic Overworld appearances. The script is a reliable fallback to
-// natural spawn rules, which can be limited by light, spawn weight and caps.
+function nearestPlayer(entity, maxDistance = 40) {
+  let nearest;
+  let best = maxDistance * maxDistance;
+  for (const player of entity.dimension.getPlayers()) {
+    const d2 = distanceSquared(entity.location, player.location);
+    if (d2 < best) {
+      best = d2;
+      nearest = player;
+    }
+  }
+  return nearest ? { player: nearest, distanceSquared: best } : undefined;
+}
+
+function safeLook(entity, location) {
+  try { entity.lookAt(location); } catch { /* entity may have unloaded */ }
+}
+
+function safeRemove(entity) {
+  try { entity.remove(); } catch { /* entity may already be gone */ }
+}
+
+// Automatic Overworld appearances. The spawn position is selected only from
+// chunks that are already loaded, so this does not force distant chunk loads.
 let spawnClock = 0;
 system.runInterval(() => {
   spawnClock += AUTO_SPAWN_INTERVAL;
-
   let overworld;
-  let players;
   try {
     overworld = world.getDimension("overworld");
-    players = overworld.getPlayers();
   } catch {
     return;
   }
 
-  for (const player of players) {
+  for (const player of overworld.getPlayers()) {
     try {
       const playerId = player.id;
       const nextAllowed = nextSpawnTickByPlayer.get(playerId) ?? 0;
@@ -87,7 +101,6 @@ system.runInterval(() => {
         location: player.location,
         maxDistance: EXISTING_ENTITY_RADIUS
       });
-
       if (nearby.length > 0) {
         nextSpawnTickByPlayer.set(playerId, spawnClock + RETRY_DELAY);
         continue;
@@ -102,14 +115,13 @@ system.runInterval(() => {
       overworld.spawnEntity(ENTITY_ID, location);
       nextSpawnTickByPlayer.set(playerId, spawnClock + SPAWN_COOLDOWN);
     } catch {
-      // A player may leave or a chunk may unload while this check runs.
       nextSpawnTickByPlayer.set(player.id, spawnClock + RETRY_DELAY);
     }
   }
 }, AUTO_SPAWN_INTERVAL);
 
-// A player who keeps close to the Mystery Villager for about three seconds
-// triggers a quiet disappearance.
+// Small, randomized behavior loop: watching, staring, fleeing and vanishing
+// to a new nearby position when the player gets too close for too long.
 system.runInterval(() => {
   for (const dimensionId of ["overworld", "nether", "the_end"]) {
     let dimension;
@@ -120,38 +132,133 @@ system.runInterval(() => {
     }
 
     let entities = [];
-    let players = [];
-    try {
-      entities = dimension.getEntities({ type: ENTITY_ID });
-      players = dimension.getPlayers();
-    } catch {
-      continue;
-    }
+    try { entities = dimension.getEntities({ type: ENTITY_ID }); } catch { continue; }
 
     for (const entity of entities) {
-      let closestDistance = Number.POSITIVE_INFINITY;
-
-      for (const player of players) {
-        const d2 = distanceSquared(entity.location, player.location);
-        if (d2 < closestDistance) closestDistance = d2;
-      }
-
-      const key = entity.id;
-      if (closestDistance <= PURSUIT_RADIUS * PURSUIT_RADIUS) {
-        const count = (nearbyTicks.get(key) ?? 0) + 1;
-        nearbyTicks.set(key, count);
-
-        if (count >= REQUIRED_CHECKS) {
+      try {
+        const key = entity.id;
+        const nearby = nearestPlayer(entity, 36);
+        if (!nearby) {
+          entityMood.delete(key);
           nearbyTicks.delete(key);
-          try {
-            entity.remove();
-          } catch {
-            // The entity may already have despawned or become invalid.
-          }
+          continue;
         }
-      } else {
+
+        const player = nearby.player;
+        const d2 = nearby.distanceSquared;
+
+        if (d2 <= PURSUIT_RADIUS * PURSUIT_RADIUS) {
+          const closeCount = (nearbyTicks.get(key) ?? 0) + 1;
+          nearbyTicks.set(key, closeCount);
+
+          // Flee more strongly if the player is sprinting or keeps following.
+          if (player.isSprinting || closeCount >= 2) {
+            const dx = entity.location.x - player.location.x;
+            const dz = entity.location.z - player.location.z;
+            const length = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
+            entity.applyImpulse({
+              x: (dx / length) * 0.22,
+              y: 0.04,
+              z: (dz / length) * 0.22
+            });
+          }
+
+          if (closeCount >= REQUIRED_CLOSE_CHECKS) {
+            const escapeSpot = findSpawnLocation(dimension, player.location, 16, 25);
+            nearbyTicks.delete(key);
+            if (escapeSpot) {
+              entity.teleport(escapeSpot, { facingLocation: player.location });
+              entityMood.set(key, { mode: "watch", until: system.currentTick + 80 });
+            } else {
+              safeRemove(entity);
+            }
+          }
+          continue;
+        }
+
         nearbyTicks.delete(key);
+        const mood = entityMood.get(key);
+        const now = system.currentTick;
+
+        if (mood && now < mood.until) {
+          if (mood.mode === "stare") {
+            entity.clearVelocity();
+            safeLook(entity, player.location);
+          }
+          continue;
+        }
+
+        // Re-roll behavior after each short mood, so it does not follow a loop.
+        const roll = Math.random();
+        if (roll < 0.22) {
+          entityMood.set(key, { mode: "stare", until: now + Math.floor(randomBetween(50, 100)) });
+          entity.clearVelocity();
+          safeLook(entity, player.location);
+        } else if (roll < 0.42) {
+          entityMood.set(key, { mode: "watch", until: now + Math.floor(randomBetween(70, 150)) });
+          safeLook(entity, player.location);
+        } else if (roll < 0.52 && d2 < 24 * 24) {
+          // A short, distant villager sound clue; no entity needs to be visible.
+          try { player.playSound("mob.villager.idle", { volume: 0.45, pitch: 0.65 }); } catch { /* optional sound */ }
+          entityMood.set(key, { mode: "wander", until: now + 100 });
+        } else {
+          entityMood.set(key, { mode: "wander", until: now + Math.floor(randomBetween(100, 180)) });
+        }
+      } catch {
+        // Ignore an entity that unloads during its behavior update.
       }
     }
   }
-}, CHECK_INTERVAL);
+}, AI_INTERVAL);
+
+// Sleep encounter: the villager stays nearby for a short interval, watches,
+// then moves away before the player wakes. It does not pop out instantly.
+system.runInterval(() => {
+  let overworld;
+  try { overworld = world.getDimension("overworld"); } catch { return; }
+
+  for (const player of overworld.getPlayers()) {
+    const state = sleepEvents.get(player.id);
+    let sleeping = false;
+    try { sleeping = player.isSleeping; } catch { /* player may be leaving */ }
+
+    if (sleeping && !state) {
+      const location = findSpawnLocation(overworld, player.location, 4, 7);
+      if (!location) continue;
+      try {
+        const entity = overworld.spawnEntity(ENTITY_ID, location);
+        safeLook(entity, player.location);
+        sleepEvents.set(player.id, {
+          entityId: entity.id,
+          started: system.currentTick,
+          leaveAt: system.currentTick + Math.floor(randomBetween(70, 110))
+        });
+      } catch { /* no valid spawn this time */ }
+      continue;
+    }
+
+    if (!state) continue;
+    if (system.currentTick >= state.leaveAt) {
+      try {
+        const entity = overworld.getEntities({ type: ENTITY_ID }).find((e) => e.id === state.entityId);
+        if (entity) {
+          const escapeSpot = findSpawnLocation(overworld, player.location, 18, 28);
+          if (escapeSpot) entity.teleport(escapeSpot, { facingLocation: player.location });
+          else safeRemove(entity);
+        }
+      } catch { /* entity may have unloaded */ }
+      sleepEvents.delete(player.id);
+    } else if (!sleeping && system.currentTick - state.started > 10) {
+      // If the player wakes early, let the figure retreat rather than vanish instantly.
+      try {
+        const entity = overworld.getEntities({ type: ENTITY_ID }).find((e) => e.id === state.entityId);
+        if (entity) {
+          const escapeSpot = findSpawnLocation(overworld, player.location, 14, 22);
+          if (escapeSpot) entity.teleport(escapeSpot, { facingLocation: player.location });
+          else safeRemove(entity);
+        }
+      } catch { /* entity may have unloaded */ }
+      sleepEvents.delete(player.id);
+    }
+  }
+}, 10);
